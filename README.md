@@ -11,8 +11,8 @@ bot. The goals are to:
 
 A bonus at the end is an El Niño scenario for the 2026/27 season.
 
-**Status:** Phases 1 (data ingestion) and 2 (exploratory analysis) are done. Modelling and the
-dashboard come next.
+**Status:** Phases 1 (data), 2 (exploratory analysis) and 3 (modelling) are done. The portfolio
+write-up, the dashboard and the El Niño scenario come next.
 
 ## Data
 
@@ -81,6 +81,37 @@ proofs.
 | ![bienniality](reports/figures/eda_01_production_bienniality.png) | ![phases](reports/figures/eda_02_phase_heatmap.png) |
 | ![events](reports/figures/eda_07_events.png) | ![event study](reports/figures/eda_05_event_study.png) |
 
+## Modelling results (phase 3)
+
+Full notebook: [`notebooks/03_modelling.ipynb`](notebooks/03_modelling.ipynb).
+
+The validation is an **expanding window**. Each market year from 2011 to 2024 is predicted by
+models fitted only on earlier years. Weather thresholds and anomalies are recomputed for each
+fold from past data only, and a unit test guards against leakage. The weather features were
+fixed from agronomy before any test.
+
+| Model (target: log arabica production) | MAE | Skill vs baseline [90% CI] |
+|---|---|---|
+| **Trend + bienniality (baseline)** | 11.7 % | 0 |
+| Baseline + 6 weather features (ridge) | 11.6 % | 0.00 [−0.01, 0.01] |
+| Baseline + heat/water indices (OLS) | 12.4 % | −0.05 [−0.38, 0.22] |
+| Baseline + weather (gradient boosting) | 14.4 % | −0.22 [−0.65, −0.03] |
+| Naive biennial (Y−2 + growth) | 11.5 % | 0.14 [−0.61, 0.45] |
+
+- **Weather does not beat trend + bienniality out of sample.** In-sample it explains about 40 % of
+  the residual variance (R² 0.71 → 0.84, F-test p = 0.14). Out of sample that share is about 0:
+  with 10–23 training seasons the signal cannot be told apart from noise.
+- The baseline's big misses are the event years: 2014 (−25 %), 2022 (−26 %) and 2024 (−16 %).
+  Weather matters in extremes that seasonal, grid-point features capture poorly.
+- **Heat** (in flowering and bean filling) and **winter dryness** are the most consistent signals.
+  Controlling for heat steepens the yield trend from +1.9 % to +3.1 % a year, a hypothesis that
+  warming masks technological gains.
+- **Price:** the Brazilian supply surprise explains about 4–7 % of annual arabica price changes,
+  and grid-point weather extremes about 1 % of monthly moves. The large shocks are event-driven:
+  2014, and the 2021 frost, which was priced a year before its harvest.
+
+![oos](reports/figures/model_01_oos_predictions_skill.png)
+
 ## Getting started (Windows)
 
 Requires Python 3.11 or newer.
@@ -125,6 +156,8 @@ Raw responses are cached in `data/raw/`, so every later step can be re-run offli
 │   ├── ingest/                 # weather.py, prices.py, production.py, http.py (cache + retries)
 │   ├── processing.py           # cleaning, quality checks, quality_report.csv
 │   ├── phases.py               # weather -> phenological phase x market year features
+│   ├── modeling.py             # baselines, weather models, expanding-window validation
+│   ├── price.py                # supply surprise / weather news -> price
 │   └── summary.py              # quick-look figures
 ├── data/raw | data/processed   # not versioned
 ├── notebooks/                  # exploratory analysis (phase 2)
@@ -137,7 +170,7 @@ Raw responses are cached in `data/raw/`, so every later step can be re-run offli
 - [x] **Phase 1:** setup and reproducible ingestion
 - [x] **Phase 2:** exploratory analysis: weather by phenological phase vs production vs price;
       notable events such as the 2014 drought, the 2021 frost and the 2024 flowering
-- [ ] **Phase 3:** phase-based features, baselines (mean, bienniality, linear), production
+- [x] **Phase 3:** phase-based features, baselines (mean, bienniality, linear), production
       model with temporal validation, then production/climate → price
 - [ ] **Phase 4:** portfolio write-up, Streamlit dashboard, El Niño 2026/27 scenario
 
