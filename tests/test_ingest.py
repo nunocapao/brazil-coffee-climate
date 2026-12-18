@@ -62,3 +62,30 @@ def test_phase_calendar_maps_months_to_market_year():
     assert set(out.loc[["2021-07-20", "2021-10-01", "2021-12-15", "2022-02-01", "2022-05-10"],
                        "market_year"]) == {2022}
     assert out.loc["2022-06-01", "market_year"] == 2023
+
+
+def test_climate_matrix_ignores_future_weather():
+    """Changing weather after the test season must not change the features used to predict it."""
+    from coffee_climate.config import load_config
+    from coffee_climate.modeling import climate_matrix
+
+    cfg = load_config()
+    dates = pd.date_range("2000-01-01", "2012-12-31", freq="D")
+    rng = np.random.default_rng(0)
+    rows = []
+    for region in cfg.raw["region_groups"]["arabica"]:
+        rows.append(pd.DataFrame({
+            "region": region, "date": dates,
+            "tmin": rng.normal(12, 3, len(dates)), "tmax": rng.normal(28, 3, len(dates)),
+            "tmean": rng.normal(20, 2, len(dates)), "precip": rng.gamma(0.5, 8, len(dates)),
+            "et0": rng.normal(4, 0.5, len(dates)), "soil_moisture_28_100cm": 0.3,
+        }))
+    w = pd.concat(rows, ignore_index=True)
+    w["water_balance"] = w["precip"] - w["et0"]
+    a = climate_matrix(w, cfg, test_year=2008)
+    w2 = w.copy()
+    late = w2["date"] >= "2008-06-01"            # weather after the MY 2008 season
+    w2.loc[late, ["tmax", "precip"]] *= 3
+    w2["water_balance"] = w2["precip"] - w2["et0"]
+    b = climate_matrix(w2, cfg, test_year=2008)
+    pd.testing.assert_frame_equal(a.loc[:2008], b.loc[:2008])
