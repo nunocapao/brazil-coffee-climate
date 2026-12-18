@@ -55,18 +55,21 @@ def _complete(g: pd.DataFrame, cal: pd.DataFrame) -> bool:
 
 
 def phase_features(weather: pd.DataFrame, cfg: Config, cold_q: float = 0.05,
-                   hot_q: float = 0.95) -> pd.DataFrame:
+                   hot_q: float = 0.95, ref_years: tuple[int, int] | None = None) -> pd.DataFrame:
     """Per (region, market_year, phase) weather summaries.
 
     Relative thresholds: ``cold_nights`` counts days with Tmin below the
     region's ``cold_q`` quantile of Jun-Aug Tmin; ``hot_days`` counts days with
-    Tmax above the region's ``hot_q`` quantile of Dec-Mar Tmax. Reanalysis
+    Tmax above the region's ``hot_q`` quantile of Dec-Mar Tmax. The quantiles
+    are estimated on ``ref_years`` (calendar years) only, so that a model's test
+    years never inform its thresholds. Reanalysis
     smooths extremes, so absolute agronomic thresholds (e.g. Tmin < 3 °C)
     almost never trigger at the grid-point scale.
     """
     w = assign_phases(weather, cfg)
-    winter = weather[weather["date"].dt.month.isin([6, 7, 8])]
-    summer = weather[weather["date"].dt.month.isin([12, 1, 2, 3])]
+    ref = weather if ref_years is None else weather[weather["date"].dt.year.between(*ref_years)]
+    winter = ref[ref["date"].dt.month.isin([6, 7, 8])]
+    summer = ref[ref["date"].dt.month.isin([12, 1, 2, 3])]
     cold_thr = winter.groupby("region")["tmin"].quantile(cold_q).rename("cold_thr")
     hot_thr = summer.groupby("region")["tmax"].quantile(hot_q).rename("hot_thr")
     w = w.join(cold_thr, on="region").join(hot_thr, on="region")
