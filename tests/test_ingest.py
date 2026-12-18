@@ -47,3 +47,18 @@ def test_gap_stats_counts_longest_missing_run():
     dates = pd.to_datetime(["2020-01-01", "2020-01-02", "2020-01-05", "2020-01-06"])
     stats = _gap_stats(pd.Series(dates), pd.Series([1, 1, 1, 1]), "D")
     assert stats["expected"] == 6 and stats["missing"] == 2 and stats["longest_gap"] == 2
+
+
+def test_phase_calendar_maps_months_to_market_year():
+    from coffee_climate.config import load_config
+    from coffee_climate.phases import assign_phases
+
+    cfg = load_config()
+    days = pd.DataFrame({"date": pd.to_datetime(["2021-07-20", "2021-10-01", "2021-12-15",
+                                                 "2022-02-01", "2022-05-10", "2022-06-01"])})
+    out = assign_phases(days, cfg).set_index("date")
+    # The July 2021 frost, the 2021 flowering and the 2021/22 summer all belong to MY 2022.
+    assert out.loc["2021-07-20", "phase"] == "frost_winter"
+    assert set(out.loc[["2021-07-20", "2021-10-01", "2021-12-15", "2022-02-01", "2022-05-10"],
+                       "market_year"]) == {2022}
+    assert out.loc["2022-06-01", "market_year"] == 2023

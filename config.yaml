@@ -70,3 +70,18 @@ production:
       - Domestic Consumption
   # USDA values for the most recent market years are still estimates/forecasts.
   preliminary_years: 2
+
+# Phenological calendar for Brazilian arabica, expressed relative to the
+# USDA market year Y (crop Y/Y+1, harvested May-Sep of Y).
+# offset = calendar year minus Y; months are inclusive.
+phenology:
+  frost_winter:   {offset: -1, months: [6, 7, 8]}         # winter before flowering
+  flowering:      {offset: -1, months: [9, 10, 11]}        # florada
+  bean_filling:   {offset: [-1, 0], months: [12, 1, 2, 3]} # chumbinho / granacao
+  maturation:     {offset: 0, months: [4, 5]}              # maturacao
+
+# Region groups used to build a single arabica / robusta weather signal.
+# Equal weights: simple and transparent; production-weighted is a later refinement.
+region_groups:
+  arabica: [sul_de_minas, cerrado_mineiro, mogiana]
+  robusta: [espirito_santo]
