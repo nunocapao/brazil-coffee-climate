@@ -8,5 +8,6 @@ matplotlib>=3.8,<4
 plotly>=5.20,<8
 scikit-learn>=1.4,<2
 statsmodels>=0.14,<1
+scipy>=1.11
 jupyter>=1.0
 pytest>=8
