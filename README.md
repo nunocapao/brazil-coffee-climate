@@ -11,8 +11,8 @@ bot. The goals are to:
 
 A bonus at the end is an El Niño scenario for the 2026/27 season.
 
-**Status:** Phase 1 (setup and data ingestion) is done. Exploratory analysis, modelling and
-the dashboard come next.
+**Status:** Phases 1 (data ingestion) and 2 (exploratory analysis) are done. Modelling and the
+dashboard come next.
 
 ## Data
 
@@ -55,6 +55,32 @@ shows up mainly in market year 2022 (2022/23).
 | ![prices](reports/figures/01_prices_monthly.png) | ![production](reports/figures/02_production_annual.png) |
 | ![climatology](reports/figures/03_climatology_precip_et0.png) | ![extremes](reports/figures/04_extreme_days.png) |
 
+## Exploratory findings (phase 2)
+
+Full notebook: [`notebooks/02_exploratory_analysis.ipynb`](notebooks/02_exploratory_analysis.ipynb).
+Every number below is in-sample over about 24 harvests, so read them as descriptions, not
+proofs.
+
+- **Bienniality dominates year-to-year variation.** Arabica grows by about 1.9 % a year, and
+  on-years (even market years) produce about 22 % more. The sign of the yearly change follows the
+  cycle in 88 % of years. Trend plus cycle leaves a residual of about 11 %.
+- **The biggest shortfalls line up with known weather.** MY 2022 was −19 % after the July 2021
+  frost, MY 2024 −13 % after the record-hot 2023 El Niño flowering, and MY 2014 −12 % after the
+  Jan–Feb 2014 drought (the driest bean filling on record).
+- **Seasonal weather averages explain little on their own.** No single phase feature is
+  significant once multiple testing is taken into account (best |ρ| ≈ 0.38, p ≈ 0.07). The signs
+  match agronomy, which suggests damage comes from rare extremes that seasonal means dilute.
+- **Reanalysis under-represents frost.** Grid-point Tmin stayed above 4 °C on 20 July 2021.
+  Thresholds relative to each point's own climate pick up part of the signal.
+- **The market prices weather news at the event.** Arabica was up 33–49 % six months after the
+  2014, 2021 and 2024 events. The annual supply surprise relates only weakly to the annual price
+  change (ρ ≈ −0.3).
+
+| | |
+|---|---|
+| ![bienniality](reports/figures/eda_01_production_bienniality.png) | ![phases](reports/figures/eda_02_phase_heatmap.png) |
+| ![events](reports/figures/eda_07_events.png) | ![event study](reports/figures/eda_05_event_study.png) |
+
 ## Getting started (Windows)
 
 Requires Python 3.11 or newer.
@@ -67,6 +93,7 @@ py -3.11 -m venv .venv
 python -m pip install -r requirements.txt
 python scripts\run_ingestion.py    # downloads everything (about 2 minutes) and builds data/processed
 python -m pytest                   # offline unit tests
+jupyter lab notebooks              # exploratory notebook
 ```
 
 If PowerShell blocks the activation script, run
@@ -97,6 +124,7 @@ Raw responses are cached in `data/raw/`, so every later step can be re-run offli
 │   ├── config.py               # config loader
 │   ├── ingest/                 # weather.py, prices.py, production.py, http.py (cache + retries)
 │   ├── processing.py           # cleaning, quality checks, quality_report.csv
+│   ├── phases.py               # weather -> phenological phase x market year features
 │   └── summary.py              # quick-look figures
 ├── data/raw | data/processed   # not versioned
 ├── notebooks/                  # exploratory analysis (phase 2)
@@ -107,8 +135,8 @@ Raw responses are cached in `data/raw/`, so every later step can be re-run offli
 ## Roadmap
 
 - [x] **Phase 1:** setup and reproducible ingestion
-- [ ] **Phase 2:** exploratory analysis: weather by phenological phase vs production vs price;
-      notable events such as the 2014 drought and the 2021 frost
+- [x] **Phase 2:** exploratory analysis: weather by phenological phase vs production vs price;
+      notable events such as the 2014 drought, the 2021 frost and the 2024 flowering
 - [ ] **Phase 3:** phase-based features, baselines (mean, bienniality, linear), production
       model with temporal validation, then production/climate → price
 - [ ] **Phase 4:** portfolio write-up, Streamlit dashboard, El Niño 2026/27 scenario
