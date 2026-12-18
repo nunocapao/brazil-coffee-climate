@@ -80,7 +80,7 @@ def quality_report(weather: pd.DataFrame | None, prices: pd.DataFrame, productio
         rows.append({"dataset": "prices", "series": col, "freq": "monthly",
                      **_gap_stats(prices["date"], prices[col], "MS")})
     years = pd.to_datetime(production["market_year"].astype(str) + "-01-01")
-    for col in production.columns.drop(["market_year", "crop_year", "preliminary"]):
+    for col in production.columns.drop(["market_year", "crop_year", "preliminary", "brazil_share_world"]):
         rows.append({"dataset": "production", "series": col, "freq": "annual",
                      **_gap_stats(years, production[col], "YS")})
     return pd.DataFrame(rows)

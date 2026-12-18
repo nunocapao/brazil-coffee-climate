@@ -53,6 +53,16 @@ def download(cfg: Config, force: bool = False) -> pd.DataFrame:
         .rename(columns={"Market_Year": "market_year"})
         .sort_values("market_year")
     )
+    # World production = sum over all PSD countries (consumption-side series are
+    # not used for the world: importer coverage changes over time).
+    world = (
+        raw[raw["Attribute_Description"] == "Production"]
+        .groupby("Market_Year")["Value"].sum()
+        .rename("world_production")
+    )
+    wide = wide.join(world, on="market_year")
+    wide["brazil_share_world"] = wide["production"] / wide["world_production"]
+
     # Before USDA reported the arabica/robusta split, robusta is 0 and arabica
     # equals the total. Mark the split as unknown rather than "no robusta".
     no_split = wide["robusta_production"].fillna(0).eq(0)
