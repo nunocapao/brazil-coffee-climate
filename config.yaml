@@ -1,0 +1,72 @@
+# Project configuration. Edit coordinates, periods or series here;
+# all scripts read this file (no hard-coded values in the code).
+
+period:
+  start_date: "2000-01-01"
+  # "today" means: up to the most recent day available in the archive.
+  end_date: "today"
+
+paths:
+  raw: data/raw
+  processed: data/processed
+  figures: reports/figures
+
+# One representative point per producing region.
+regions:
+  sul_de_minas:
+    name: "Sul de Minas (Varginha)"
+    lat: -21.55
+    lon: -45.43
+    species: arabica
+  cerrado_mineiro:
+    name: "Cerrado Mineiro (Patrocinio)"
+    lat: -18.94
+    lon: -46.99
+    species: arabica
+  mogiana:
+    name: "Mogiana (Franca)"
+    lat: -20.54
+    lon: -47.40
+    species: arabica
+  espirito_santo:
+    name: "Espirito Santo / conilon (Linhares)"
+    lat: -19.39
+    lon: -40.07
+    species: robusta
+
+weather:
+  url: "https://archive-api.open-meteo.com/v1/archive"
+  timezone: "America/Sao_Paulo"
+  daily:
+    - temperature_2m_min
+    - temperature_2m_max
+    - temperature_2m_mean
+    - precipitation_sum
+    - et0_fao_evapotranspiration
+  # Soil moisture is only offered hourly by the archive (ERA5 layers);
+  # it is aggregated to a daily mean during ingestion.
+  hourly:
+    - soil_moisture_0_to_7cm
+    - soil_moisture_28_to_100cm
+  # Requests are split into chunks of this many years to stay polite with the free API.
+  chunk_years: 5
+
+prices:
+  url: "https://fred.stlouisfed.org/graph/fredgraph.csv"
+  series:
+    arabica: PCOFFOTMUSDM   # Other Mild Arabicas, US cents per pound, monthly
+    robusta: PCOFFROBUSDM   # Robustas, US cents per pound, monthly
+
+production:
+  usda_psd:
+    url: "https://apps.fas.usda.gov/psdonline/downloads/psd_coffee_csv.zip"
+    country: "Brazil"
+    attributes:
+      - Production
+      - Arabica Production
+      - Robusta Production
+      - Exports
+      - Ending Stocks
+      - Domestic Consumption
+  # USDA values for the most recent market years are still estimates/forecasts.
+  preliminary_years: 2
