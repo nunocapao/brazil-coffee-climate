@@ -23,6 +23,13 @@ from coffee_climate import phases as ph  # noqa: E402
 from coffee_climate import scenario as sc  # noqa: E402
 from coffee_climate.config import load_config  # noqa: E402
 
+# Streamlit re-runs this script on code changes but keeps imported modules cached, so a deploy that
+# changes src/ would otherwise run new app code against old library code. Reload them on each run.
+import importlib  # noqa: E402
+
+for _mod in (ph, md, sc):
+    importlib.reload(_mod)
+
 # Validated categorical palette (fixed order, colour follows the entity) and a red-grey-blue diverging pair.
 BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 RED, GREY, TEXT_2 = "#b8322f", "#9c9c9c", "#666666"
