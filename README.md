@@ -141,7 +141,10 @@ next day. Chunks that already downloaded stay cached.
 
 **Live:** [brazil-coffee-climate-ivf4njgjrrbqc7vpqimai8.streamlit.app](https://brazil-coffee-climate-ivf4njgjrrbqc7vpqimai8.streamlit.app/)
 (the free tier puts the app to sleep after a few days without visits; the first load can take a
-minute). `app/streamlit_app.py` has five tabs:
+minute). A sidebar switch shows **metric units (€/kg, tonnes; the default)** or the original units (US¢/lb,
+60-kg bags). Euro prices use the monthly USD/EUR rate from FRED (`EXUSEU`), so they start in 1999 and
+their changes include the exchange rate; the statistics in the notebooks stay in USD, the market's
+currency. `app/streamlit_app.py` has five tabs:
 
 - an overview with KPIs, prices and production;
 - weather by phenological phase, by region and variable, with daily detail;

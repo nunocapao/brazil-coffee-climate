@@ -15,3 +15,20 @@ def test_dashboard_renders():
     at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120).run()
     assert not at.exception, at.exception
     assert len(at.tabs) == 5
+
+
+def test_dashboard_original_units():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120).run()
+    at.sidebar.radio[0].set_value("Original · US¢/lb, 60-kg bags").run()
+    assert not at.exception, at.exception
+    assert any("¢/lb" in m.value for m in at.metric)
+
+
+def test_dashboard_metric_units_by_default():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120).run()
+    assert any("€/kg" in m.value for m in at.metric)
+    assert any("kt" in m.value for m in at.metric)

@@ -1,6 +1,6 @@
 # Lean dependencies for the deployed dashboard (Streamlit Community Cloud).
 # The full analysis environment is in the root requirements.txt.
-streamlit>=1.40
+streamlit>=1.50
 pandas>=2.2,<4
 numpy>=1.26,<3
 pyarrow>=15

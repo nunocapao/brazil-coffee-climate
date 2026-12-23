@@ -33,6 +33,8 @@ PHASE_LABEL = {"frost_winter": "Frost winter (Jun–Aug, Y−1)", "flowering": "
 EVENTS = {"1994-06": "1994 frosts", "2014-01": "2014 drought", "2021-07": "Jul 2021 frost",
           "2024-09": "2024 dry flowering"}
 BASE = "Trend + bienniality (baseline)"
+LB_KG = 0.45359237      # kg per pound
+BAG_T = 0.06            # tonnes per 60-kg bag
 
 st.set_page_config(page_title="Coffee × Climate · Brazil", page_icon="☕", layout="wide")
 
@@ -85,19 +87,55 @@ def oos_predictions() -> pd.DataFrame:
 
 
 @st.cache_data
-def scenario():
+def scenario(metric_units: bool):
     cfg, d = get_cfg(), load()
     enso = sc.enso_by_market_year(d["enso_oni"], cfg)
     preds = oos_predictions()
     base = preds[(preds.model == BASE) & ~preds.preliminary]
     S = sc.production_scenario(d["production_annual"], enso, base.y - base.pred, target_year=2027)
-    pa = sc.price_analogs(d["prices_monthly"], d["enso_oni"], cfg)
+    pa = sc.price_analogs(to_display_prices(d["prices_monthly"], metric_units), d["enso_oni"], cfg)
     return enso, S, pa
 
 
+def to_display_prices(prices: pd.DataFrame, metric_units: bool) -> pd.DataFrame:
+    """US cents/lb (as published) or EUR/kg (converted with the monthly USD/EUR rate, from 1999)."""
+    if not metric_units:
+        return prices
+    out = prices.copy()
+    for col in ("arabica", "robusta"):
+        out[col] = prices[col] / 100 / LB_KG / prices["usd_per_eur"]
+    return out.dropna(subset=["arabica"])
+
+
 cfg, data = get_cfg(), load()
-prices, prod, weather, oni = data["prices_monthly"], data["production_annual"], data["weather_daily"], data["enso_oni"]
+prod, weather, oni = data["production_annual"], data["weather_daily"], data["enso_oni"]
 names = {r.key: r.name for r in cfg.regions}
+
+with st.sidebar:
+    units = st.radio("Units", ["Metric · €/kg, tonnes", "Original · US¢/lb, 60-kg bags"])
+METRIC = units.startswith("Metric")
+if METRIC and "usd_per_eur" not in data["prices_monthly"]:
+    st.sidebar.warning("No USD/EUR rate in the data; showing original units. Re-run the ingestion.")
+    METRIC = False
+prices = to_display_prices(data["prices_monthly"], METRIC)
+PX_UNIT = "€/kg" if METRIC else "US¢/lb"
+PX_FMT = "{:.2f}" if METRIC else "{:.0f}"
+Q_UNIT = "thousand tonnes" if METRIC else "M 60-kg bags"
+Q_SHORT = "kt" if METRIC else "M bags"
+
+
+def qty(thousand_bags):
+    """USDA thousand 60-kg bags -> thousand tonnes or million bags."""
+    return thousand_bags * BAG_T if METRIC else thousand_bags / 1000
+
+
+with st.sidebar:
+    if METRIC:
+        st.caption("Prices are published in US cents per pound. Converted with 1 lb = 0.4536 kg and the monthly "
+                   "USD/EUR rate (FRED EXUSEU), so euro prices start in 1999 and their changes include the "
+                   "exchange rate. Production: 1 bag = 60 kg. Statistics in the notebooks are in USD.")
+    else:
+        st.caption("Units as published: IMF prices in US cents per pound; USDA production in 60-kg bags.")
 
 st.title("☕ Brazilian coffee: climate, harvests and price shocks")
 st.caption("How much does weather in Brazil's coffee regions explain production and price shocks? "
@@ -112,8 +150,11 @@ with tab_over:
     yoy = prices.set_index("date")["arabica"].pct_change(12).iloc[-1]
     p = prod.set_index("market_year")
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric(f"Arabica price, {last_px.date:%b %Y}", f"{last_px.arabica:.0f} ¢/lb", f"{yoy:+.0%} vs a year ago")
-    c2.metric(f"Brazil arabica, MY {p.index.max()} (prelim.)", f"{p.arabica_production.iloc[-1] / 1000:.1f} M bags")
+    c1.metric(f"Arabica price, {last_px.date:%b %Y}", f"{PX_FMT.format(last_px.arabica)} {PX_UNIT}",
+              f"{yoy:+.0%} vs a year ago")
+    c2.metric(f"Brazil arabica, MY {p.index.max()} (prelim.)",
+              f"{qty(p.arabica_production.iloc[-1]):,.0f} {Q_SHORT}" if METRIC
+              else f"{qty(p.arabica_production.iloc[-1]):.1f} {Q_SHORT}")
     c3.metric("Brazil share of world output", f"{p.brazil_share_world.iloc[-1]:.0%}")
     c4.metric(f"ONI, {oni.iloc[-1].season} {oni.iloc[-1].year}", f"{oni.iloc[-1].oni:+.1f} °C", "El Niño", delta_color="off")
 
@@ -123,19 +164,21 @@ with tab_over:
         fig.add_scatter(x=prices.date, y=prices.arabica, name="Arabica", line=dict(color=BLUE, width=2))
         fig.add_scatter(x=prices.date, y=prices.robusta, name="Robusta", line=dict(color=ORANGE, width=2))
         for d, txt in EVENTS.items():
+            if pd.Timestamp(d) < prices.date.min():
+                continue
             fig.add_vline(x=pd.Timestamp(d), line=dict(color=GREY, dash="dot", width=1))
             fig.add_annotation(x=pd.Timestamp(d), y=1.02, yref="paper", text=txt, showarrow=False,
                                font=dict(size=10), xanchor="right")
-        st.plotly_chart(layout(fig, "Monthly prices (US cents/lb)"), use_container_width=True)
+        st.plotly_chart(layout(fig, f"Monthly prices ({PX_UNIT})"), width="stretch")
     with right:
         pp = p.loc[1990:]
         fig = go.Figure()
         op = np.where(pp.preliminary, 0.45, 1.0)
-        fig.add_bar(x=pp.index, y=pp.arabica_production / 1000, name="Arabica", marker=dict(color=BLUE, opacity=op))
-        fig.add_bar(x=pp.index, y=pp.robusta_production / 1000, name="Robusta", marker=dict(color=ORANGE, opacity=op))
+        fig.add_bar(x=pp.index, y=qty(pp.arabica_production), name="Arabica", marker=dict(color=BLUE, opacity=op))
+        fig.add_bar(x=pp.index, y=qty(pp.robusta_production), name="Robusta", marker=dict(color=ORANGE, opacity=op))
         fig.update_layout(barmode="stack", bargap=0.15)
-        st.plotly_chart(layout(fig, "Brazil production by USDA market year (M 60-kg bags; faded = preliminary)"),
-                        use_container_width=True)
+        st.plotly_chart(layout(fig, f"Brazil production by USDA market year ({Q_UNIT}; faded = preliminary)"),
+                        width="stretch")
     st.markdown(
         "**Key findings.** Trend + bienniality explain ~70% of arabica's year-to-year variation. Weather "
         "features add association in-sample but **no out-of-sample skill**. Shortfalls concentrate in extreme "
@@ -164,7 +207,7 @@ with tab_weather:
                                zmin=-lim if is_anom else None, zmax=lim if is_anom else None,
                                hovertemplate="MY %{x}<br>%{y}<br>%{z:.1f}<extra></extra>"))
     st.plotly_chart(layout(fig, "Weather by phenological phase and the market year it feeds into", height=320),
-                    use_container_width=True)
+                    width="stretch")
     st.caption("Market year Y = crop harvested in mid-Y (USDA Y/Y+1). Anomalies vs 2001–2024. Extremes use "
                "relative thresholds because reanalysis smooths frost (20 Jul 2021: Tmin 4.2 °C at the grid point).")
 
@@ -177,7 +220,7 @@ with tab_weather:
     fig.add_scatter(x=wd.date, y=wd.tmin, name="Tmin", line=dict(color=BLUE, width=1.5))
     fig.update_layout(yaxis=dict(title="°C"), yaxis2=dict(title="rain, mm", overlaying="y", side="right",
                                                           showgrid=False))
-    st.plotly_chart(layout(fig, f"{names[reg_key]}: daily weather, Jun {yr} – May {yr + 1}"), use_container_width=True)
+    st.plotly_chart(layout(fig, f"{names[reg_key]}: daily weather, Jun {yr} – May {yr + 1}"), width="stretch")
 
 # ----------------------------------------------------------------------------- production model
 with tab_model:
@@ -189,24 +232,27 @@ with tab_model:
                           default=[BASE, "Baseline + climate (ridge)", "Naive biennial (Y-2 + growth)"])
     act = preds.drop_duplicates("market_year").set_index("market_year")
     fig = go.Figure()
-    fig.add_scatter(x=act.index, y=np.exp(act.y) / 1000, mode="markers", name="Actual (USDA)",
+    fig.add_scatter(x=act.index, y=qty(np.exp(act.y)), mode="markers", name="Actual (USDA)",
                     marker=dict(color="#191919", size=9, symbol=np.where(act.preliminary, "circle-open", "circle")))
     palette = [GREY, BLUE, AQUA, ORANGE, YELLOW, RED]
     for i, m in enumerate(show):
         s = preds[preds.model == m].set_index("market_year")
-        fig.add_scatter(x=s.index, y=np.exp(s.pred) / 1000, name=m,
+        fig.add_scatter(x=s.index, y=qty(np.exp(s.pred)), name=m,
                         line=dict(color=palette[i % len(palette)], width=2, dash="dash" if m == BASE else "solid"))
-    st.plotly_chart(layout(fig, "Out-of-sample predictions, arabica (M bags; open circles = preliminary)"),
-                    use_container_width=True)
+    st.plotly_chart(layout(fig, f"Out-of-sample predictions, arabica ({Q_UNIT}; open circles = preliminary)"),
+                    width="stretch")
     st.dataframe(scores.style.format({"MAE_%": "{:.1f}", "RMSE_%": "{:.1f}", "skill_vs_baseline": "{:+.2f}",
                                       "skill_CI90_low": "{:+.2f}", "skill_CI90_high": "{:+.2f}"}),
-                 hide_index=True, use_container_width=True)
+                 hide_index=True, width="stretch")
     st.info("No weather model beats trend + bienniality out of sample with 14 test years. In-sample, weather "
             "explains ~40% of the residual variance, which shows how easily this little data overfits.")
 
 # ----------------------------------------------------------------------------- prices & events
 with tab_price:
-    ev = st.multiselect("Events", list(EVENTS.values()), default=list(EVENTS.values()))
+    available = {d: t for d, t in EVENTS.items() if pd.Timestamp(d) - pd.DateOffset(months=6) >= prices.date.min()}
+    if len(available) < len(EVENTS):
+        st.caption("Events before 1999 are only available in original units (no euro yet).")
+    ev = st.multiselect("Events", list(available.values()), default=list(available.values()))
     months = st.slider("Months after the event", 6, 24, 18)
     pr = prices.set_index("date")["arabica"]
     fig = go.Figure()
@@ -220,19 +266,22 @@ with tab_price:
     fig.add_vline(x=0, line=dict(color=GREY, width=1))
     fig.add_hline(y=100, line=dict(color=GREY, width=1))
     fig.update_xaxes(title="months from event")
-    st.plotly_chart(layout(fig, "Arabica price around weather events (event month = 100)"), use_container_width=True)
+    st.plotly_chart(layout(fig, f"Arabica price in {PX_UNIT} around weather events (event month = 100)"),
+                    width="stretch")
     st.markdown("Prices jump **at the weather event**, months before the smaller crop is harvested. "
                 "Across all years, the annual Brazilian supply surprise explains only ~4–7% of annual "
                 "price changes, and monthly grid-point weather extremes ~1% of monthly moves.")
 
 # ----------------------------------------------------------------------------- El Niño
 with tab_enso:
-    enso, S, pa = scenario()
+    enso, S, pa = scenario(METRIC)
+    k = BAG_T * 1000 if METRIC else 1.0   # scenario values are in M bags
     st.warning("Scenario, not a forecast. The 2026/27 El Niño affects the flowering (Sep–Nov 2026) and bean "
                "filling (Dec 2026 – Mar 2027) of the crop harvested in mid-2027 (USDA market year 2027).")
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Baseline, MY 2027 (off-year)", f"{S['baseline']:.1f} M bags")
-    c2.metric("Normal range (p10–p90)", f"{S['baseline_p10']:.0f}–{S['baseline_p90']:.0f} M bags")
+    c1.metric("Baseline, MY 2027 (off-year)", f"{S['baseline'] * k:,.0f} {Q_SHORT}" if METRIC
+              else f"{S['baseline']:.1f} {Q_SHORT}")
+    c2.metric("Normal range (p10–p90)", f"{S['baseline_p10'] * k:,.0f}–{S['baseline_p90'] * k:,.0f} {Q_SHORT}")
     lo, hi = S["el_nino_shift_ci"]
     c3.metric("Avg. El Niño residual", f"{S['el_nino_shift_pct']:+.0%}", f"90% CI {lo:+.0%} to {hi:+.0%}",
               delta_color="off")
@@ -247,31 +296,33 @@ with tab_enso:
     fig.add_scatter(x=o.index, y=o, line=dict(color="#191919", width=1), name="ONI")
     for thr in (0.5, 1.5, -0.5):
         fig.add_hline(y=thr, line=dict(color=GREY, dash="dot", width=1))
-    st.plotly_chart(layout(fig, "Oceanic Niño Index (NOAA CPC), °C", height=300), use_container_width=True)
+    st.plotly_chart(layout(fig, "Oceanic Niño Index (NOAA CPC), °C", height=300), width="stretch")
 
     left, right = st.columns(2)
     with left:
         a = S["analogs"].reset_index()
         fig = go.Figure()
-        fig.add_shape(type="rect", x0=-0.4, x1=0.4, y0=S["baseline_p10"], y1=S["baseline_p90"],
+        fig.add_shape(type="rect", x0=-0.4, x1=0.4, y0=S["baseline_p10"] * k, y1=S["baseline_p90"] * k,
                       fillcolor="rgba(156,156,156,0.2)", line=dict(color=GREY))
-        fig.add_shape(type="line", x0=-0.4, x1=0.4, y0=S["baseline"], y1=S["baseline"], line=dict(color="#191919", width=3))
-        fig.add_scatter(x=np.full(len(a), 0.6), y=a.scenario_mbags, mode="markers+text",
+        fig.add_shape(type="line", x0=-0.4, x1=0.4, y0=S["baseline"] * k, y1=S["baseline"] * k,
+                      line=dict(color="#191919", width=3))
+        fig.add_scatter(x=np.full(len(a), 0.6), y=a.scenario_mbags * k, mode="markers+text",
                         text=a.market_year.astype(str), textposition="middle right",
                         marker=dict(size=10, color=[RED if c == "Strong El Niño" else ORANGE for c in a.enso_class]),
-                        name="El Niño analogs", hovertemplate="as in %{text}: %{y:.1f} M bags<extra></extra>")
+                        name="El Niño analogs", hovertemplate="as in %{text}: %{y:,.1f} " + Q_SHORT + "<extra></extra>")
         fig.update_xaxes(visible=False, range=[-0.6, 1.2])
-        fig.update_yaxes(title="M 60-kg bags")
-        st.plotly_chart(layout(fig, "MY 2027 arabica: baseline, normal range, analogs"), use_container_width=True)
+        fig.update_yaxes(title=Q_UNIT)
+        st.plotly_chart(layout(fig, "MY 2027 arabica: baseline, normal range, analogs"), width="stretch")
     with right:
         fig = go.Figure()
         for cls, color in [("other", GREY), ("El Niño", ORANGE), ("Strong El Niño", RED)]:
             d = pa[pa.enso_class == cls]
             fig.add_box(x=d.price_change_pct * 100, name=cls, marker_color=color, boxpoints="all", jitter=0.4,
                         pointpos=0, text=d.index.astype(str), hovertemplate="%{text}: %{x:+.0f}%<extra></extra>")
-        fig.update_xaxes(title="arabica price change, Nov → Nov+12 (%)")
-        st.plotly_chart(layout(fig, "Price after El Niño onsets (1992–2025)", hovermode="closest"),
-                        use_container_width=True)
+        fig.update_xaxes(title=f"arabica price change in {PX_UNIT}, Nov → Nov+12 (%)")
+        st.plotly_chart(layout(fig, f"Price after El Niño onsets ({pa.index.min()}–{pa.index.max()})",
+                               hovermode="closest"),
+                        width="stretch")
     st.markdown(
         "**Reading.** The El Niño signal on Brazilian arabica is smaller than the normal uncertainty, and the "
         "strong analogs disagree. The 2026 flowering is already observed: **wet and slightly cool** (the "
