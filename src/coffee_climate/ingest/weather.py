@@ -25,9 +25,15 @@ ARCHIVE_LAG_DAYS = 7
 
 
 def _chunks(start: date, end: date, years: int) -> list[tuple[date, date]]:
+    """Split [start, end] into chunks aligned to calendar multiples of ``years``.
+
+    Alignment keeps chunk boundaries (and therefore cache files) stable when the
+    start date moves, e.g. 2000-2004, 2005-2009, ...
+    """
     out, cur = [], start
     while cur <= end:
-        nxt = min(date(cur.year + years, 1, 1) - timedelta(days=1), end)
+        next_boundary = (cur.year // years + 1) * years
+        nxt = min(date(next_boundary, 1, 1) - timedelta(days=1), end)
         out.append((cur, nxt))
         cur = nxt + timedelta(days=1)
     return out

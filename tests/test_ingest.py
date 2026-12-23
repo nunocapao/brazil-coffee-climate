@@ -12,6 +12,9 @@ def test_chunks_cover_period_without_overlap():
     chunks = _chunks(date(2000, 1, 1), date(2012, 3, 15), years=5)
     assert chunks[0] == (date(2000, 1, 1), date(2004, 12, 31))
     assert chunks[-1] == (date(2010, 1, 1), date(2012, 3, 15))
+    # chunks stay aligned to multiples of 5 when the start moves earlier
+    assert _chunks(date(1981, 1, 1), date(2001, 6, 1), years=5)[:2] == [
+        (date(1981, 1, 1), date(1984, 12, 31)), (date(1985, 1, 1), date(1989, 12, 31))]
     for (_, end), (start, _) in zip(chunks, chunks[1:]):
         assert (start - end).days == 1
 
