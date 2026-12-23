@@ -49,6 +49,12 @@ class Config:
         return date.fromisoformat(self.raw["period"]["start_date"])
 
     @property
+    def analysis_start(self) -> date:
+        """First day of weather used by the production analysis and models."""
+        value = self.raw["period"].get("analysis_start_date", self.raw["period"]["start_date"])
+        return date.fromisoformat(str(value))
+
+    @property
     def end_date(self) -> date:
         value = str(self.raw["period"]["end_date"])
         return date.today() if value == "today" else date.fromisoformat(value)

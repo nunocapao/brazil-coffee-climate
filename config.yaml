@@ -2,7 +2,10 @@
 # all scripts read this file (no hard-coded values in the code).
 
 period:
-  start_date: "2000-01-01"
+  # Weather from 1981 gives more El Nino seasons for the phase-4 scenario.
+  start_date: "1981-01-01"
+  # Production analysis and models (phases 2-3) use weather from this date on.
+  analysis_start_date: "2000-01-01"
   # "today" means: up to the most recent day available in the archive.
   end_date: "today"
 
@@ -85,3 +88,9 @@ phenology:
 region_groups:
   arabica: [sul_de_minas, cerrado_mineiro, mogiana]
   robusta: [espirito_santo]
+
+# ENSO: NOAA CPC Oceanic Nino Index (3-month running mean of Nino-3.4 SST anomalies).
+enso:
+  oni_url: "https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt"
+  el_nino_threshold: 0.5
+  strong_threshold: 1.5

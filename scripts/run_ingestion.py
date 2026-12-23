@@ -19,10 +19,10 @@ import pandas as pd  # noqa: E402
 
 from coffee_climate import processing, summary  # noqa: E402
 from coffee_climate.config import load_config  # noqa: E402
-from coffee_climate.ingest import prices, production, weather  # noqa: E402
+from coffee_climate.ingest import enso, prices, production, weather  # noqa: E402
 from coffee_climate.ingest.http import DownloadError  # noqa: E402
 
-SOURCES = ("weather", "prices", "production")
+SOURCES = ("weather", "prices", "production", "enso")
 
 
 def main() -> int:
@@ -58,11 +58,15 @@ def main() -> int:
     if "production" in args.only:
         y = production.download(cfg, force=args.force)
 
+    e = load_existing("enso_oni")
+    if "enso" in args.only:
+        e = enso.download(cfg, force=args.force)
+
     if p is None or y is None:
         log.error("prices and production are required; run without --only first")
         return 1
 
-    report = processing.save(cfg, w, p, y)
+    report = processing.save(cfg, w, p, y, e)
     summary.make_all(cfg)
     with pd.option_context("display.width", 140, "display.max_rows", 100):
         print(report.to_string(index=False))

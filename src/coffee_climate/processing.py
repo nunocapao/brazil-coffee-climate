@@ -86,8 +86,12 @@ def quality_report(weather: pd.DataFrame | None, prices: pd.DataFrame, productio
     return pd.DataFrame(rows)
 
 
-def save(cfg: Config, weather: pd.DataFrame | None, prices: pd.DataFrame, production: pd.DataFrame) -> pd.DataFrame:
+def save(cfg: Config, weather: pd.DataFrame | None, prices: pd.DataFrame, production: pd.DataFrame,
+         enso: pd.DataFrame | None = None) -> pd.DataFrame:
     out = cfg.processed_dir
+    if enso is not None:
+        enso.to_parquet(out / "enso_oni.parquet", index=False)
+        enso.to_csv(out / "enso_oni.csv", index=False)
     if weather is not None:
         weather.to_parquet(out / "weather_daily.parquet", index=False)
     prices.to_parquet(out / "prices_monthly.parquet", index=False)

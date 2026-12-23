@@ -105,8 +105,8 @@ def add_anomalies(feat: pd.DataFrame, ref_years: tuple[int, int] | None = None,
                                            "soil_moisture_deep")) -> pd.DataFrame:
     """Add ``<col>_anom`` (difference from the reference mean of the same region and phase)."""
     ref = feat if ref_years is None else feat[feat["market_year"].between(*ref_years)]
-    clim = ref.groupby(["region", "phase"])[list(cols)].mean()
-    out = feat.join(clim, on=["region", "phase"], rsuffix="_clim")
+    clim = ref.groupby(["region", "phase"])[list(cols)].mean().add_suffix("_clim")
+    out = feat.join(clim, on=["region", "phase"])
     for c in cols:
         out[f"{c}_anom"] = out[c] - out[f"{c}_clim"]
     return out.drop(columns=[f"{c}_clim" for c in cols])

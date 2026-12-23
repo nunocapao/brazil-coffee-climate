@@ -54,6 +54,7 @@ def climate_matrix(weather: pd.DataFrame, cfg: Config, test_year: int,
     weather season starts in June of ``test_year - 1``); anomalies use market
     years before ``test_year``.
     """
+    weather = weather[weather["date"] >= pd.Timestamp(cfg.analysis_start)]
     first = int(weather["date"].dt.year.min())
     feat = ph.phase_features(weather, cfg, ref_years=(first, test_year - 2))
     feat = ph.add_anomalies(feat, ref_years=(first, test_year - 1))
