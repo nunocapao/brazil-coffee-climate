@@ -127,3 +127,26 @@ def price_analogs(prices: pd.DataFrame, oni: pd.DataFrame, cfg: Config, start_mo
                      "enso_class": "Strong El Niño" if val >= strong else ("El Niño" if val >= thr else "other"),
                      "price_change_pct": pr.loc[end] / pr.loc[start] - 1})
     return pd.DataFrame(rows).set_index("onset_year")
+
+
+def price_fan(prices: pd.DataFrame, col: str = "arabica", horizon: int = 12,
+              quantiles: tuple[float, ...] = (0.1, 0.25, 0.5, 0.75, 0.9)) -> pd.DataFrame:
+    """Empirical range for the price ``h`` months ahead (h = 0..horizon), from the last observation.
+
+    For each horizon, the quantiles of all historical h-month log changes are applied to the
+    latest price. This is the distribution of what *has* happened over similar horizons, not a
+    model forecast: it assumes the future is as volatile as the past and has no drift beyond the
+    historical median. Pass prices already converted to the display unit (e.g. EUR/kg).
+    """
+    s = prices.dropna(subset=[col]).set_index("date")[col]
+    lp = np.log(s)
+    last_date, last = s.index[-1], s.iloc[-1]
+    rows = []
+    for h in range(horizon + 1):
+        changes = (lp.shift(-h) - lp).dropna() if h else pd.Series([0.0])
+        row = {"date": last_date + pd.DateOffset(months=h), "h": h}
+        row.update({f"q{int(q * 100)}": float(last * np.exp(changes.quantile(q))) for q in quantiles})
+        rows.append(row)
+    fan = pd.DataFrame(rows)
+    fan.attrs.update(start=float(last), start_date=last_date, n_obs=int(len(lp) - horizon))
+    return fan
