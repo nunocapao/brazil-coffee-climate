@@ -53,15 +53,19 @@ def get_cfg():
     return load_config(ROOT / "config.yaml")
 
 
+SNAPSHOT = ROOT / "app" / "data"   # versioned copy used when deployed (scripts/export_app_snapshot.py)
+
+
 @st.cache_data
 def load() -> dict[str, pd.DataFrame]:
-    proc = get_cfg().processed_dir
+    """Local processed data if present (fresh runs), otherwise the versioned snapshot."""
     names = ["weather_daily", "prices_monthly", "production_annual", "enso_oni"]
-    missing = [n for n in names if not (proc / f"{n}.parquet").exists()]
-    if missing:
-        st.error(f"Missing processed data: {missing}. Run `python scripts/run_ingestion.py` first.")
-        st.stop()
-    return {n: pd.read_parquet(proc / f"{n}.parquet") for n in names}
+    local = ROOT / get_cfg().raw["paths"]["processed"]
+    for folder in (local, SNAPSHOT):
+        if all((folder / f"{n}.parquet").exists() for n in names):
+            return {n: pd.read_parquet(folder / f"{n}.parquet") for n in names}
+    st.error("No data found. Run `python scripts/run_ingestion.py` (and `scripts/export_app_snapshot.py`).")
+    st.stop()
 
 
 @st.cache_data

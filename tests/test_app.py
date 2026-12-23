@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-pytestmark = pytest.mark.skipif(not (ROOT / "data/processed/enso_oni.parquet").exists(),
+pytestmark = pytest.mark.skipif(not (ROOT / "data/processed/enso_oni.parquet").exists()
+                                and not (ROOT / "app/data/enso_oni.parquet").exists(),
                                 reason="processed data not available; run scripts/run_ingestion.py")
 
 

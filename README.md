@@ -145,6 +145,20 @@ next day. Chunks that already downloaded stay cached.
 - price event studies;
 - the El Niño 2026/27 scenario.
 
+### Deploy the dashboard (Streamlit Community Cloud, free)
+
+The app ships with a ~1 MB data snapshot in `app/data/`, so it needs no API calls on start-up.
+It uses the lean `app/requirements.txt`.
+
+1. Sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub. If the repository is
+   private, grant access to private repositories.
+2. **Create app → Deploy a public app from GitHub:** repository `nunocapao/brazil-coffee-climate`,
+   branch `main`, main file `app/streamlit_app.py`. Under *Advanced settings*, choose Python 3.12.
+3. Pick a URL (for example `brazil-coffee-climate.streamlit.app`) and deploy.
+
+To refresh the data later, run `python scripts\run_ingestion.py`, then
+`python scripts\export_app_snapshot.py`, then commit `app/data/`. The app redeploys on push.
+
 ## Project structure
 
 ```
@@ -159,7 +173,7 @@ next day. Chunks that already downloaded stay cached.
 │   ├── scenario.py             # ENSO classification, composites, El Niño scenario
 │   └── summary.py              # quick-look figures and shared style
 ├── notebooks/                  # 02 EDA, 03 modelling, 04 El Niño scenario (executed)
-├── app/streamlit_app.py        # dashboard
+├── app/                        # streamlit_app.py, lean requirements.txt, data/ snapshot for deployment
 ├── reports/figures/
 └── tests/
 ```
