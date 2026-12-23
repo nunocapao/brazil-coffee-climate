@@ -59,6 +59,7 @@ prices:
   series:
     arabica: PCOFFOTMUSDM   # Other Mild Arabicas, US cents per pound, monthly
     robusta: PCOFFROBUSDM   # Robustas, US cents per pound, monthly
+    usd_per_eur: EXUSEU     # US dollars per euro, monthly average (from 1999); used for EUR/kg views
 
 production:
   usda_psd:
