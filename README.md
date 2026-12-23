@@ -139,7 +139,7 @@ next day. Chunks that already downloaded stay cached.
 
 ### Dashboard
 
-**Live:** [brazil-coffee-climate.streamlit.app](https://brazil-coffee-climate-ivf4njgjrrbqc7vpqimai8.streamlit.app/)
+**Live:** [brazil-coffee-climate-ivf4njgjrrbqc7vpqimai8.streamlit.app](https://brazil-coffee-climate-ivf4njgjrrbqc7vpqimai8.streamlit.app/)
 (the free tier puts the app to sleep after a few days without visits; the first load can take a
 minute). `app/streamlit_app.py` has five tabs:
 
