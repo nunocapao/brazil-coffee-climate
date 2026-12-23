@@ -1,5 +1,7 @@
 # Brazilian coffee: climate, harvests and price shocks
 
+[![Open the dashboard](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://brazil-coffee-climate-ivf4njgjrrbqc7vpqimai8.streamlit.app/)
+
 > **How much does the weather in Brazil's coffee regions explain production and price shocks?**
 
 An end-to-end, reproducible analysis built entirely on open data: daily reanalysis weather for four
@@ -137,7 +139,9 @@ next day. Chunks that already downloaded stay cached.
 
 ### Dashboard
 
-`app/streamlit_app.py` has five tabs:
+**Live:** [brazil-coffee-climate.streamlit.app](https://brazil-coffee-climate-ivf4njgjrrbqc7vpqimai8.streamlit.app/)
+(the free tier puts the app to sleep after a few days without visits; the first load can take a
+minute). `app/streamlit_app.py` has five tabs:
 
 - an overview with KPIs, prices and production;
 - weather by phenological phase, by region and variable, with daily detail;
