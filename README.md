@@ -20,7 +20,7 @@ uncertainty that ~24 harvests imply.
 | Does weather add predictive skill? | **Not out of sample.** In-sample, phase weather explains ~40 % of the remaining variance (F-test p = 0.14). Under expanding-window validation (2011–2024) no weather model beats the baseline, and gradient boosting is clearly worse. |
 | When does weather matter? | **In extremes:** the 2014 drought (−12 %), the July 2021 frost (MY 2022, −19 %) and the record-hot 2023 flowering (MY 2024, −13 %). Seasonal grid-point averages capture these poorly. |
 | How much of the price signal is this? | A small share on average. The supply surprise explains ~4–7 % of annual price changes and weather extremes ~1 % of monthly moves. But the **big shocks are weather events**, priced as news months before the harvest (+33–49 % within six months). |
-| What about the 2026/27 El Niño? | Baseline for the 2027 off-year crop: ~44 M bags of arabica (normal range 35–50). The El Niño signal is smaller than that uncertainty (−3 %, CI includes 0). The 2026 flowering was the wettest since 2000, which is favourable. **Jan–Mar 2027 bean filling is the open risk.** |
+| What about the 2026/27 El Niño? | Baseline for the 2027 off-year crop: ~44 M bags of arabica (normal range 35–50). The El Niño signal is smaller than that uncertainty (−3 %, CI includes 0). The 2026 flowering was the wettest since 1996, which is favourable. **Jan–Mar 2027 bean filling is the open risk.** |
 
 ## Data
 
@@ -93,11 +93,13 @@ hypothesis worth testing: **warming may be masking technological gains.**
 |---|---|
 | ![production scenario](reports/figures/scen_03_production_scenario.png) | ![price analogs](reports/figures/scen_04_price_analogs.png) |
 
-The ONI reached +2.7 °C in SON 2026, a very strong event. Only two strong El Niños fall inside the
-2000+ weather record (2015/16 and 2023/24). Both had very hot flowerings, and their crops went
-+3 % and −13 % against the baseline. After the four strong onsets with price data, arabica moved
-−28 % to +54 % over 12 months. ENSO alone is a weak guide; the regional weather it brings is what
-counts.
+The ONI reached +2.7 °C in SON 2026, a very strong event. The weather record (from 1981) holds four
+earlier strong El Niños, and their arabica-belt flowerings went both ways: hot in 2015 (+1.7 °C Tmax)
+and 2023 (+2.4 °C), mild in 1997 (+0.8 °C), and cool and wet in 1982 (−0.9 °C, +160 mm), much like the
+observed 2026 flowering (−0.5 °C, +227 mm, the wettest since 1996). The two strong events with
+production data in the model (MY 2016 and 2024) went +3 % and −13 % against the baseline. After the
+four strong onsets with price data, arabica moved −28 % to +54 % over 12 months. ENSO alone is a weak
+guide; the regional weather it brings is what counts.
 
 ## Limitations
 
